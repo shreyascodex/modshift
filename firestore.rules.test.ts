@@ -94,6 +94,13 @@ assert.ok(
     rulesSource.includes("'promoCode'"),
   'Must enforce atomic promo redemption references on user profile and ledger',
 );
+assert.ok(
+  rulesSource.includes("data.adsProvider in ['adsense', 'custom', 'both']") &&
+    rulesSource.includes("'^ca-pub-[0-9]{10,20}$'") &&
+    rulesSource.includes("'^https://[^\\\\s]{4,}$'"),
+  'Must strictly validate AdSense publisher IDs, ad providers, and HTTPS sponsor URLs',
+);
 
 console.log('Firestore rules structural & Eight Pillars checks passed.');
+
 

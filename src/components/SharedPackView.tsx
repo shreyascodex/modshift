@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { triggerDirectDownload } from '../services/downloadService';
 import { exportMrpackArchive } from '../services/mrpackService';
+import type { SiteConfig } from '../services/siteConfigService';
 import {
   getSharedPack,
   hydrateSharedPackResults,
@@ -25,14 +26,22 @@ import {
   matchesEnvironmentFilter,
   type EnvironmentFilter,
 } from '../utils/modEnvironment';
+import { AdBanner } from './AdBanner';
 import { BulkDownloadPanel } from './BulkDownloadPanel';
 
 interface SharedPackViewProps {
   shareId: string;
+  siteConfig: SiteConfig;
+  isAdmin?: boolean;
   onGoHome: () => void;
 }
 
-export function SharedPackView({ shareId, onGoHome }: SharedPackViewProps) {
+export function SharedPackView({
+  shareId,
+  siteConfig,
+  isAdmin = false,
+  onGoHome,
+}: SharedPackViewProps) {
   const [pack, setPack] = useState<SharedPackRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -259,6 +268,8 @@ export function SharedPackView({ shareId, onGoHome }: SharedPackViewProps) {
         isExportingMrpack={isExportingMrpack}
         creditsEnabled={false}
       />
+
+      <AdBanner placement="results" siteConfig={siteConfig} isAdmin={isAdmin} />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

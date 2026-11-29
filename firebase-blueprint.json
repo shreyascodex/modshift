@@ -302,6 +302,63 @@
           "type": "integer",
           "description": "Credits deducted per bulk library update check (0-50)."
         },
+        "adsEnabled": {
+          "type": "boolean",
+          "description": "Master switch enabling display ads or sponsor placements across public content views."
+        },
+        "adsProvider": {
+          "type": "string",
+          "enum": ["adsense", "custom", "both"],
+          "description": "Active monetization mode: Google AdSense, direct sponsor banner, or both."
+        },
+        "adsensePublisherId": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Google AdSense publisher ID (ca-pub-XXXXXXXXXXXXXXXX) or empty when unconfigured."
+        },
+        "adsenseSlotTop": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional AdSense numeric ad unit slot ID for landing top banner."
+        },
+        "adsenseSlotResults": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional AdSense numeric ad unit slot ID for migration/shared pack results placement."
+        },
+        "adsenseSlotFooter": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional AdSense numeric ad unit slot ID for footer anchor placement."
+        },
+        "adsHideForAdmins": {
+          "type": "boolean",
+          "description": "Suppresses live AdSense units for verified admin accounts to protect policy compliance."
+        },
+        "sponsorBannerEnabled": {
+          "type": "boolean",
+          "description": "Whether the custom sponsor/affiliate banner is enabled."
+        },
+        "sponsorTitle": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Headline for custom sponsor/affiliate placement."
+        },
+        "sponsorDescription": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short promotional copy for sponsor/affiliate placement."
+        },
+        "sponsorCtaLabel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Button label for sponsor CTA link."
+        },
+        "sponsorTargetUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "HTTPS affiliate/sponsor destination URL."
+        },
         "updatedBy": {
           "type": "string",
           "maxLength": 254,
@@ -328,6 +385,18 @@
         "migrationCreditCost",
         "mrpackCreditCost",
         "libraryCheckCreditCost",
+        "adsEnabled",
+        "adsProvider",
+        "adsensePublisherId",
+        "adsenseSlotTop",
+        "adsenseSlotResults",
+        "adsenseSlotFooter",
+        "adsHideForAdmins",
+        "sponsorBannerEnabled",
+        "sponsorTitle",
+        "sponsorDescription",
+        "sponsorCtaLabel",
+        "sponsorTargetUrl",
         "updatedBy",
         "updatedAt"
       ]

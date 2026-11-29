@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountPanel } from './components/AccountPanel';
+import { AdBanner, AdSenseHeadSync } from './components/AdBanner';
 import { AdminPanel } from './components/AdminPanel';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { AuthGatePanel, type WorkspacePanelId } from './components/AuthGatePanel';
@@ -1258,6 +1259,7 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen flex flex-col">
+      <AdSenseHeadSync siteConfig={siteConfig} isAdmin={isAdmin} />
       <Header
         theme={theme}
         viewMode={
@@ -1351,7 +1353,12 @@ export default function App() {
             <AdminPanel siteConfig={siteConfig} />
           </div>
         ) : sharedPackId ? (
-          <SharedPackView shareId={sharedPackId} onGoHome={handleGoLanding} />
+          <SharedPackView
+            shareId={sharedPackId}
+            siteConfig={siteConfig}
+            isAdmin={isAdmin}
+            onGoHome={handleGoLanding}
+          />
         ) : (
           <>
             {siteConfig.newsEnabled && (siteConfig.newsTitle || siteConfig.newsBody) && (
@@ -1501,6 +1508,13 @@ export default function App() {
                 </span>
               </button>
             </section>
+
+            <AdBanner
+              placement="top"
+              siteConfig={siteConfig}
+              isAdmin={isAdmin}
+              className="mt-8"
+            />
 
             <InfoSections />
           </>
@@ -1819,6 +1833,12 @@ export default function App() {
                         isAdmin={isAdmin}
                         userCredits={credits}
                       />
+
+                      <AdBanner
+                        placement="results"
+                        siteConfig={siteConfig}
+                        isAdmin={isAdmin}
+                      />
                     </>
                   )}
                 </div>
@@ -1868,6 +1888,20 @@ export default function App() {
         )}
           </>
         )}
+
+        {!isAdminRoute &&
+          !showNotFound &&
+          !showMaintenancePage &&
+          !showBannedBlock &&
+          effectiveView !== 'auth_gate' && (
+            <AdBanner
+              placement="footer"
+              siteConfig={siteConfig}
+              isAdmin={isAdmin}
+              allowSponsor={false}
+              className="mt-10"
+            />
+          )}
       </main>
 
       <footer className="border-t border-zinc-200 bg-white py-6 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">

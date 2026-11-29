@@ -1,12 +1,15 @@
 import {
   AlertCircle,
   AlertTriangle,
+  BadgeDollarSign,
   Ban,
   Check,
   CheckCircle2,
   Coins,
   Copy,
   Database,
+  Download,
+  ExternalLink,
   FileText,
   History,
   Info,
@@ -50,10 +53,12 @@ import {
 } from '../services/creditsService';
 import { getCurseForgeStatus } from '../services/providers/curseforgeClient';
 import {
+  ADSENSE_PUBLISHER_REGEX,
   DEFAULT_SITE_CONFIG,
   saveSiteConfig,
   subscribeToAuditLogs,
   type AdminAuditLogRecord,
+  type AdsProvider,
   type NewsBannerLevel,
   type SiteConfig,
   type SiteConfigDraft,
@@ -61,7 +66,7 @@ import {
 import type { ModLoader } from '../types/migration';
 import { formatLoaderName } from '../utils/format';
 
-type AdminTab = 'controls' | 'news' | 'database' | 'promos' | 'audit';
+type AdminTab = 'controls' | 'news' | 'ads' | 'database' | 'promos' | 'audit';
 
 interface AdminPanelProps {
   siteConfig: SiteConfig;
@@ -103,8 +108,21 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
     migrationCreditCost: siteConfig.migrationCreditCost,
     mrpackCreditCost: siteConfig.mrpackCreditCost,
     libraryCheckCreditCost: siteConfig.libraryCheckCreditCost,
+    adsEnabled: siteConfig.adsEnabled,
+    adsProvider: siteConfig.adsProvider,
+    adsensePublisherId: siteConfig.adsensePublisherId,
+    adsenseSlotTop: siteConfig.adsenseSlotTop,
+    adsenseSlotResults: siteConfig.adsenseSlotResults,
+    adsenseSlotFooter: siteConfig.adsenseSlotFooter,
+    adsHideForAdmins: siteConfig.adsHideForAdmins,
+    sponsorBannerEnabled: siteConfig.sponsorBannerEnabled,
+    sponsorTitle: siteConfig.sponsorTitle,
+    sponsorDescription: siteConfig.sponsorDescription,
+    sponsorCtaLabel: siteConfig.sponsorCtaLabel,
+    sponsorTargetUrl: siteConfig.sponsorTargetUrl,
   }));
   const [savingConfig, setSavingConfig] = useState(false);
+  const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
   const [configFeedback, setConfigFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -131,7 +149,19 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
         currentDraft.creditsEnabled === prev.creditsEnabled &&
         currentDraft.migrationCreditCost === prev.migrationCreditCost &&
         currentDraft.mrpackCreditCost === prev.mrpackCreditCost &&
-        currentDraft.libraryCheckCreditCost === prev.libraryCheckCreditCost;
+        currentDraft.libraryCheckCreditCost === prev.libraryCheckCreditCost &&
+        currentDraft.adsEnabled === prev.adsEnabled &&
+        currentDraft.adsProvider === prev.adsProvider &&
+        currentDraft.adsensePublisherId === prev.adsensePublisherId &&
+        currentDraft.adsenseSlotTop === prev.adsenseSlotTop &&
+        currentDraft.adsenseSlotResults === prev.adsenseSlotResults &&
+        currentDraft.adsenseSlotFooter === prev.adsenseSlotFooter &&
+        currentDraft.adsHideForAdmins === prev.adsHideForAdmins &&
+        currentDraft.sponsorBannerEnabled === prev.sponsorBannerEnabled &&
+        currentDraft.sponsorTitle === prev.sponsorTitle &&
+        currentDraft.sponsorDescription === prev.sponsorDescription &&
+        currentDraft.sponsorCtaLabel === prev.sponsorCtaLabel &&
+        currentDraft.sponsorTargetUrl === prev.sponsorTargetUrl;
 
       if (!wasClean) {
         return currentDraft;
@@ -152,6 +182,18 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
         migrationCreditCost: siteConfig.migrationCreditCost,
         mrpackCreditCost: siteConfig.mrpackCreditCost,
         libraryCheckCreditCost: siteConfig.libraryCheckCreditCost,
+        adsEnabled: siteConfig.adsEnabled,
+        adsProvider: siteConfig.adsProvider,
+        adsensePublisherId: siteConfig.adsensePublisherId,
+        adsenseSlotTop: siteConfig.adsenseSlotTop,
+        adsenseSlotResults: siteConfig.adsenseSlotResults,
+        adsenseSlotFooter: siteConfig.adsenseSlotFooter,
+        adsHideForAdmins: siteConfig.adsHideForAdmins,
+        sponsorBannerEnabled: siteConfig.sponsorBannerEnabled,
+        sponsorTitle: siteConfig.sponsorTitle,
+        sponsorDescription: siteConfig.sponsorDescription,
+        sponsorCtaLabel: siteConfig.sponsorCtaLabel,
+        sponsorTargetUrl: siteConfig.sponsorTargetUrl,
       };
     });
   }, [siteConfig]);
@@ -171,7 +213,19 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
       draft.creditsEnabled !== siteConfig.creditsEnabled ||
       draft.migrationCreditCost !== siteConfig.migrationCreditCost ||
       draft.mrpackCreditCost !== siteConfig.mrpackCreditCost ||
-      draft.libraryCheckCreditCost !== siteConfig.libraryCheckCreditCost
+      draft.libraryCheckCreditCost !== siteConfig.libraryCheckCreditCost ||
+      draft.adsEnabled !== siteConfig.adsEnabled ||
+      draft.adsProvider !== siteConfig.adsProvider ||
+      draft.adsensePublisherId !== siteConfig.adsensePublisherId ||
+      draft.adsenseSlotTop !== siteConfig.adsenseSlotTop ||
+      draft.adsenseSlotResults !== siteConfig.adsenseSlotResults ||
+      draft.adsenseSlotFooter !== siteConfig.adsenseSlotFooter ||
+      draft.adsHideForAdmins !== siteConfig.adsHideForAdmins ||
+      draft.sponsorBannerEnabled !== siteConfig.sponsorBannerEnabled ||
+      draft.sponsorTitle !== siteConfig.sponsorTitle ||
+      draft.sponsorDescription !== siteConfig.sponsorDescription ||
+      draft.sponsorCtaLabel !== siteConfig.sponsorCtaLabel ||
+      draft.sponsorTargetUrl !== siteConfig.sponsorTargetUrl
     );
   }, [draft, siteConfig]);
 
@@ -381,6 +435,18 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
       migrationCreditCost: DEFAULT_SITE_CONFIG.migrationCreditCost,
       mrpackCreditCost: DEFAULT_SITE_CONFIG.mrpackCreditCost,
       libraryCheckCreditCost: DEFAULT_SITE_CONFIG.libraryCheckCreditCost,
+      adsEnabled: DEFAULT_SITE_CONFIG.adsEnabled,
+      adsProvider: DEFAULT_SITE_CONFIG.adsProvider,
+      adsensePublisherId: DEFAULT_SITE_CONFIG.adsensePublisherId,
+      adsenseSlotTop: DEFAULT_SITE_CONFIG.adsenseSlotTop,
+      adsenseSlotResults: DEFAULT_SITE_CONFIG.adsenseSlotResults,
+      adsenseSlotFooter: DEFAULT_SITE_CONFIG.adsenseSlotFooter,
+      adsHideForAdmins: DEFAULT_SITE_CONFIG.adsHideForAdmins,
+      sponsorBannerEnabled: DEFAULT_SITE_CONFIG.sponsorBannerEnabled,
+      sponsorTitle: DEFAULT_SITE_CONFIG.sponsorTitle,
+      sponsorDescription: DEFAULT_SITE_CONFIG.sponsorDescription,
+      sponsorCtaLabel: DEFAULT_SITE_CONFIG.sponsorCtaLabel,
+      sponsorTargetUrl: DEFAULT_SITE_CONFIG.sponsorTargetUrl,
     });
     setConfigFeedback(null);
   };
@@ -640,6 +706,21 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
           >
             <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
             <span>News &amp; Hero Copy</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'ads'}
+            onClick={() => setTab('ads')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              tab === 'ads'
+                ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100'
+            }`}
+          >
+            <BadgeDollarSign className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Ads &amp; Monetization</span>
           </button>
 
           <button
@@ -1903,6 +1984,411 @@ export function AdminPanel({ siteConfig }: AdminPanelProps) {
           </div>
         </div>
       )}
+
+      {/* TAB 6: Ads & Monetization */}
+      {tab === 'ads' && (() => {
+        const normalizedPubId = draft.adsensePublisherId.trim().startsWith('pub-')
+          ? `ca-${draft.adsensePublisherId.trim()}`
+          : draft.adsensePublisherId.trim();
+        const validPubId = ADSENSE_PUBLISHER_REGEX.test(normalizedPubId);
+        const rawPubDigits = validPubId ? normalizedPubId.replace(/^ca-/, '') : 'pub-0000000000000000';
+        const adsTxtLine = `google.com, ${rawPubDigits}, DIRECT, f08c47fec0942fa0`;
+
+        return (
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-7">
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                      Ad Monetization Settings
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                      Monetize public pages, migration results, and shared modpacks with Google AdSense display units or a direct sponsor/affiliate banner.
+                    </p>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-900 dark:text-zinc-100 shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={draft.adsEnabled}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, adsEnabled: e.target.checked }))
+                      }
+                      className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-600"
+                    />
+                    <span>{draft.adsEnabled ? 'Active' : 'Off'}</span>
+                  </label>
+                </div>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="admin-ads-provider"
+                      className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                    >
+                      Ad Source Mode
+                    </label>
+                    <select
+                      id="admin-ads-provider"
+                      value={draft.adsProvider}
+                      onChange={(e) =>
+                        setDraft((d) => ({
+                          ...d,
+                          adsProvider: e.target.value as AdsProvider,
+                        }))
+                      }
+                      className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                    >
+                      <option value="adsense">Google AdSense Only</option>
+                      <option value="custom">Direct Sponsor / Affiliate Only</option>
+                      <option value="both">Both AdSense &amp; Sponsor</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-end">
+                    <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+                      <input
+                        type="checkbox"
+                        checked={draft.adsHideForAdmins}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, adsHideForAdmins: e.target.checked }))
+                        }
+                        className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-600"
+                      />
+                      <span>Hide live AdSense ads for admins (Policy safe)</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Google AdSense Credentials */}
+                <div className="mt-5 border-t border-zinc-100 pt-5 dark:border-zinc-800">
+                  <h3 className="text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                    Google AdSense Publisher &amp; Unit Slots
+                  </h3>
+                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    Entering your Publisher ID enables Google Auto Ads across landing, workspace, and shared pack pages. Add numeric slot IDs for fixed display placements.
+                  </p>
+
+                  <div className="mt-4 space-y-3">
+                    <div>
+                      <label
+                        htmlFor="admin-adsense-pub"
+                        className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                      >
+                        AdSense Publisher ID
+                      </label>
+                      <input
+                        id="admin-adsense-pub"
+                        type="text"
+                        maxLength={32}
+                        value={draft.adsensePublisherId}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, adsensePublisherId: e.target.value }))
+                        }
+                        placeholder="ca-pub-1234567890123456"
+                        className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                      />
+                      {draft.adsensePublisherId.trim() && !validPubId && (
+                        <p className="mt-1 text-[11px] font-medium text-red-700 dark:text-red-400">
+                          Must match ca-pub- followed by 10–20 digits.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label
+                          htmlFor="admin-slot-top"
+                          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Landing Top Slot ID
+                        </label>
+                        <input
+                          id="admin-slot-top"
+                          type="text"
+                          maxLength={24}
+                          value={draft.adsenseSlotTop}
+                          onChange={(e) =>
+                            setDraft((d) => ({ ...d, adsenseSlotTop: e.target.value }))
+                          }
+                          placeholder="1234567890"
+                          className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="admin-slot-results"
+                          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Results / Pack Slot ID
+                        </label>
+                        <input
+                          id="admin-slot-results"
+                          type="text"
+                          maxLength={24}
+                          value={draft.adsenseSlotResults}
+                          onChange={(e) =>
+                            setDraft((d) => ({ ...d, adsenseSlotResults: e.target.value }))
+                          }
+                          placeholder="2345678901"
+                          className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="admin-slot-footer"
+                          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Footer Banner Slot ID
+                        </label>
+                        <input
+                          id="admin-slot-footer"
+                          type="text"
+                          maxLength={24}
+                          value={draft.adsenseSlotFooter}
+                          onChange={(e) =>
+                            setDraft((d) => ({ ...d, adsenseSlotFooter: e.target.value }))
+                          }
+                          placeholder="3456789012"
+                          className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-950 placeholder:text-zinc-400 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Sponsor / Affiliate Banner */}
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                      Direct Sponsor / Affiliate Banner
+                    </h2>
+                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                      Promote Minecraft server hosting affiliates or direct sponsors right away without waiting for ad network approval.
+                    </p>
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-900 dark:text-zinc-100 shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={draft.sponsorBannerEnabled}
+                      onChange={(e) =>
+                        setDraft((d) => ({
+                          ...d,
+                          sponsorBannerEnabled: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-600"
+                    />
+                    <span>{draft.sponsorBannerEnabled ? 'Enabled' : 'Hidden'}</span>
+                  </label>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="admin-sponsor-title"
+                        className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                      >
+                        Sponsor Headline
+                      </label>
+                      <input
+                        id="admin-sponsor-title"
+                        type="text"
+                        maxLength={100}
+                        value={draft.sponsorTitle}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, sponsorTitle: e.target.value }))
+                        }
+                        placeholder="Host Your Modded Server with 25% Off"
+                        className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-950 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="admin-sponsor-cta"
+                        className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                      >
+                        CTA Button Label
+                      </label>
+                      <input
+                        id="admin-sponsor-cta"
+                        type="text"
+                        maxLength={40}
+                        value={draft.sponsorCtaLabel}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, sponsorCtaLabel: e.target.value }))
+                        }
+                        placeholder="Claim Offer"
+                        className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-950 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="admin-sponsor-desc"
+                      className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                    >
+                      Description
+                    </label>
+                    <textarea
+                      id="admin-sponsor-desc"
+                      rows={2}
+                      maxLength={240}
+                      value={draft.sponsorDescription}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, sponsorDescription: e.target.value }))
+                      }
+                      placeholder="One-click Fabric, Forge, and NeoForge modpack hosting with instant setup."
+                      className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-950 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="admin-sponsor-url"
+                      className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                    >
+                      Affiliate / Sponsor URL (must start with https://)
+                    </label>
+                    <input
+                      id="admin-sponsor-url"
+                      type="url"
+                      maxLength={512}
+                      value={draft.sponsorTargetUrl}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, sponsorTargetUrl: e.target.value }))
+                      }
+                      placeholder="https://example.com/?ref=modshift"
+                      className="mt-1.5 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 font-mono text-xs text-zinc-950 focus:border-emerald-600 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6 lg:col-span-5">
+              {/* Live Sponsor Preview & Save */}
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                  ads.txt &amp; AdSense Setup Checklist
+                </h2>
+                <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  <li>
+                    Sign up at Google AdSense and add <span className="font-mono text-zinc-900 dark:text-zinc-200">modshift.vercel.app</span> as your site.
+                  </li>
+                  <li>
+                    Paste your <span className="font-mono">ca-pub-...</span> Publisher ID on the left and switch <strong>Ad Monetization Settings</strong> to <strong>Active</strong>.
+                  </li>
+                  <li>
+                    Save/download your <span className="font-mono">ads.txt</span> file below into <span className="font-mono">public/ads.txt</span> before republishing so Vercel serves it at <span className="font-mono">/ads.txt</span>.
+                  </li>
+                  <li>
+                    Create up to 3 responsive Display ad units in AdSense and paste their numeric Slot IDs (optional if using Auto Ads).
+                  </li>
+                </ol>
+
+                <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+                  <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                    Generated ads.txt record
+                  </p>
+                  <p className="mt-1 break-all font-mono text-[11px] text-zinc-900 dark:text-zinc-100">
+                    {adsTxtLine}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={!validPubId}
+                      onClick={() => {
+                        void navigator.clipboard.writeText(adsTxtLine);
+                        setCopiedAdsTxt(true);
+                        setTimeout(() => setCopiedAdsTxt(false), 1800);
+                      }}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                    >
+                      {copiedAdsTxt ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                          <span>Copy ads.txt</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!validPubId}
+                      onClick={() => {
+                        const blob = new Blob([`${adsTxtLine}\n`], {
+                          type: 'text/plain;charset=utf-8',
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'ads.txt';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                    >
+                      <Download className="h-3 w-3" aria-hidden="true" />
+                      <span>Download ads.txt</span>
+                    </button>
+                  </div>
+                </div>
+
+                {draft.sponsorTitle.trim() && (
+                  <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+                    <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Sponsor Card Preview
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                          {draft.sponsorTitle}
+                        </p>
+                        {draft.sponsorDescription && (
+                          <p className="mt-0.5 line-clamp-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+                            {draft.sponsorDescription}
+                          </p>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-[11px] font-medium text-white shrink-0">
+                        <span>{draft.sponsorCtaLabel || 'Learn More'}</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    disabled={savingConfig}
+                    onClick={() =>
+                      void handlePublishSiteConfig(
+                        `Updated ad monetization (enabled=${draft.adsEnabled}, provider=${draft.adsProvider}, sponsor=${draft.sponsorBannerEnabled})`,
+                      )
+                    }
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white whitespace-nowrap shrink-0 hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <BadgeDollarSign className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Save Ad Settings</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB 5: Audit Log */}
       {tab === 'audit' && (

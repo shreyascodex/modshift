@@ -15,6 +15,11 @@ import { OperationType, db, handleFirestoreError } from '../firebase';
 import type { ModLoader } from '../types/migration';
 
 export type NewsBannerLevel = 'info' | 'warning' | 'success';
+export type AdsProvider = 'adsense' | 'custom' | 'both';
+
+export const ADSENSE_PUBLISHER_REGEX = /^ca-pub-[0-9]{10,20}$/;
+export const ADSENSE_SLOT_REGEX = /^[0-9]{6,20}$/;
+export const SPONSOR_URL_REGEX = /^https:\/\/[^\s]{4,}$/;
 
 export interface SiteConfig {
   maintenanceMode: boolean;
@@ -31,6 +36,18 @@ export interface SiteConfig {
   migrationCreditCost: number;
   mrpackCreditCost: number;
   libraryCheckCreditCost: number;
+  adsEnabled: boolean;
+  adsProvider: AdsProvider;
+  adsensePublisherId: string;
+  adsenseSlotTop: string;
+  adsenseSlotResults: string;
+  adsenseSlotFooter: string;
+  adsHideForAdmins: boolean;
+  sponsorBannerEnabled: boolean;
+  sponsorTitle: string;
+  sponsorDescription: string;
+  sponsorCtaLabel: string;
+  sponsorTargetUrl: string;
   updatedBy: string;
   updatedAt: Timestamp | null;
 }
@@ -61,16 +78,59 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   migrationCreditCost: 1,
   mrpackCreditCost: 2,
   libraryCheckCreditCost: 1,
+  adsEnabled: false,
+  adsProvider: 'adsense',
+  adsensePublisherId: '',
+  adsenseSlotTop: '',
+  adsenseSlotResults: '',
+  adsenseSlotFooter: '',
+  adsHideForAdmins: true,
+  sponsorBannerEnabled: false,
+  sponsorTitle: '',
+  sponsorDescription: '',
+  sponsorCtaLabel: 'Learn More',
+  sponsorTargetUrl: '',
   updatedBy: '',
   updatedAt: null,
 };
 
 const VALID_LOADERS: readonly ModLoader[] = ['fabric', 'forge', 'neoforge', 'quilt'];
 const VALID_NEWS_LEVELS: readonly NewsBannerLevel[] = ['info', 'warning', 'success'];
+const VALID_ADS_PROVIDERS: readonly AdsProvider[] = ['adsense', 'custom', 'both'];
 
 function clampText(val: string | null | undefined, max: number): string {
   if (!val) return '';
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max);
+}
+
+export function sanitizeAdsProvider(val: unknown): AdsProvider {
+  if (typeof val === 'string' && (VALID_ADS_PROVIDERS as readonly string[]).includes(val)) {
+    return val as AdsProvider;
+  }
+  return 'adsense';
+}
+
+export function sanitizeAdSensePublisherId(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const cleaned = val.trim();
+  if (!cleaned) return '';
+  // Allow user to paste either "pub-123..." or "ca-pub-123..."
+  const normalized = cleaned.startsWith('pub-') ? `ca-${cleaned}` : cleaned;
+  return ADSENSE_PUBLISHER_REGEX.test(normalized) ? normalized : '';
+}
+
+export function sanitizeAdSenseSlotId(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const cleaned = val.trim();
+  if (!cleaned) return '';
+  return ADSENSE_SLOT_REGEX.test(cleaned) ? cleaned : '';
+}
+
+export function sanitizeSponsorTargetUrl(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const cleaned = val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 512);
+  if (!cleaned) return '';
+  return SPONSOR_URL_REGEX.test(cleaned) ? cleaned : '';
 }
 
 function clampCreditCost(val: unknown, fallback: number): number {
@@ -158,6 +218,34 @@ export function subscribeToSiteConfig(
           d.libraryCheckCreditCost,
           DEFAULT_SITE_CONFIG.libraryCheckCreditCost,
         ),
+        adsEnabled:
+          typeof d.adsEnabled === 'boolean'
+            ? d.adsEnabled
+            : DEFAULT_SITE_CONFIG.adsEnabled,
+        adsProvider: sanitizeAdsProvider(d.adsProvider),
+        adsensePublisherId: sanitizeAdSensePublisherId(d.adsensePublisherId),
+        adsenseSlotTop: sanitizeAdSenseSlotId(d.adsenseSlotTop),
+        adsenseSlotResults: sanitizeAdSenseSlotId(d.adsenseSlotResults),
+        adsenseSlotFooter: sanitizeAdSenseSlotId(d.adsenseSlotFooter),
+        adsHideForAdmins:
+          typeof d.adsHideForAdmins === 'boolean'
+            ? d.adsHideForAdmins
+            : DEFAULT_SITE_CONFIG.adsHideForAdmins,
+        sponsorBannerEnabled:
+          typeof d.sponsorBannerEnabled === 'boolean'
+            ? d.sponsorBannerEnabled
+            : DEFAULT_SITE_CONFIG.sponsorBannerEnabled,
+        sponsorTitle:
+          typeof d.sponsorTitle === 'string' ? d.sponsorTitle.slice(0, 100) : '',
+        sponsorDescription:
+          typeof d.sponsorDescription === 'string'
+            ? d.sponsorDescription.slice(0, 240)
+            : '',
+        sponsorCtaLabel:
+          typeof d.sponsorCtaLabel === 'string' && d.sponsorCtaLabel.trim()
+            ? d.sponsorCtaLabel.slice(0, 40)
+            : DEFAULT_SITE_CONFIG.sponsorCtaLabel,
+        sponsorTargetUrl: sanitizeSponsorTargetUrl(d.sponsorTargetUrl),
         updatedBy: typeof d.updatedBy === 'string' ? d.updatedBy : '',
         updatedAt: (d.updatedAt as Timestamp | null) ?? null,
       });
@@ -235,9 +323,39 @@ export async function saveSiteConfig(
       draft.libraryCheckCreditCost,
       DEFAULT_SITE_CONFIG.libraryCheckCreditCost,
     ),
+    adsEnabled: Boolean(draft.adsEnabled),
+    adsProvider: sanitizeAdsProvider(draft.adsProvider),
+    adsensePublisherId: sanitizeAdSensePublisherId(draft.adsensePublisherId),
+    adsenseSlotTop: sanitizeAdSenseSlotId(draft.adsenseSlotTop),
+    adsenseSlotResults: sanitizeAdSenseSlotId(draft.adsenseSlotResults),
+    adsenseSlotFooter: sanitizeAdSenseSlotId(draft.adsenseSlotFooter),
+    adsHideForAdmins: Boolean(draft.adsHideForAdmins),
+    sponsorBannerEnabled: Boolean(draft.sponsorBannerEnabled),
+    sponsorTitle: clampText(draft.sponsorTitle, 100),
+    sponsorDescription: clampText(draft.sponsorDescription, 240),
+    sponsorCtaLabel: clampText(draft.sponsorCtaLabel, 40) || 'Learn More',
+    sponsorTargetUrl: sanitizeSponsorTargetUrl(draft.sponsorTargetUrl),
     updatedBy: adminUser.email.slice(0, 254),
     updatedAt: serverTimestamp(),
   };
+
+  if (draft.adsensePublisherId.trim() && !payload.adsensePublisherId) {
+    throw new Error(
+      'Invalid AdSense Publisher ID. Expected format: ca-pub-XXXXXXXXXXXXXXXX (10–20 digits).',
+    );
+  }
+  if (draft.adsenseSlotTop.trim() && !payload.adsenseSlotTop) {
+    throw new Error('Invalid Top Ad Slot ID. Expected 6–20 numeric digits.');
+  }
+  if (draft.adsenseSlotResults.trim() && !payload.adsenseSlotResults) {
+    throw new Error('Invalid Results Ad Slot ID. Expected 6–20 numeric digits.');
+  }
+  if (draft.adsenseSlotFooter.trim() && !payload.adsenseSlotFooter) {
+    throw new Error('Invalid Footer Ad Slot ID. Expected 6–20 numeric digits.');
+  }
+  if (draft.sponsorTargetUrl.trim() && !payload.sponsorTargetUrl) {
+    throw new Error('Sponsor Target URL must start with https:// and contain no spaces.');
+  }
 
   try {
     await setDoc(doc(db, 'siteConfig', 'global'), payload);

@@ -241,6 +241,18 @@ service cloud.firestore {
           'migrationCreditCost',
           'mrpackCreditCost',
           'libraryCheckCreditCost',
+          'adsEnabled',
+          'adsProvider',
+          'adsensePublisherId',
+          'adsenseSlotTop',
+          'adsenseSlotResults',
+          'adsenseSlotFooter',
+          'adsHideForAdmins',
+          'sponsorBannerEnabled',
+          'sponsorTitle',
+          'sponsorDescription',
+          'sponsorCtaLabel',
+          'sponsorTargetUrl',
           'updatedBy',
           'updatedAt'
         ])
@@ -259,6 +271,18 @@ service cloud.firestore {
           'migrationCreditCost',
           'mrpackCreditCost',
           'libraryCheckCreditCost',
+          'adsEnabled',
+          'adsProvider',
+          'adsensePublisherId',
+          'adsenseSlotTop',
+          'adsenseSlotResults',
+          'adsenseSlotFooter',
+          'adsHideForAdmins',
+          'sponsorBannerEnabled',
+          'sponsorTitle',
+          'sponsorDescription',
+          'sponsorCtaLabel',
+          'sponsorTargetUrl',
           'updatedBy',
           'updatedAt'
         ])
@@ -279,6 +303,18 @@ service cloud.firestore {
         && data.migrationCreditCost is int && data.migrationCreditCost >= 0 && data.migrationCreditCost <= 50
         && data.mrpackCreditCost is int && data.mrpackCreditCost >= 0 && data.mrpackCreditCost <= 50
         && data.libraryCheckCreditCost is int && data.libraryCheckCreditCost >= 0 && data.libraryCheckCreditCost <= 50
+        && data.adsEnabled is bool
+        && data.adsProvider in ['adsense', 'custom', 'both']
+        && data.adsensePublisherId is string && data.adsensePublisherId.size() <= 32 && (data.adsensePublisherId == '' || data.adsensePublisherId.matches('^ca-pub-[0-9]{10,20}$'))
+        && data.adsenseSlotTop is string && data.adsenseSlotTop.size() <= 24 && (data.adsenseSlotTop == '' || data.adsenseSlotTop.matches('^[0-9]{6,20}$'))
+        && data.adsenseSlotResults is string && data.adsenseSlotResults.size() <= 24 && (data.adsenseSlotResults == '' || data.adsenseSlotResults.matches('^[0-9]{6,20}$'))
+        && data.adsenseSlotFooter is string && data.adsenseSlotFooter.size() <= 24 && (data.adsenseSlotFooter == '' || data.adsenseSlotFooter.matches('^[0-9]{6,20}$'))
+        && data.adsHideForAdmins is bool
+        && data.sponsorBannerEnabled is bool
+        && data.sponsorTitle is string && data.sponsorTitle.size() <= 100
+        && data.sponsorDescription is string && data.sponsorDescription.size() <= 240
+        && data.sponsorCtaLabel is string && data.sponsorCtaLabel.size() <= 40
+        && data.sponsorTargetUrl is string && data.sponsorTargetUrl.size() <= 512 && (data.sponsorTargetUrl == '' || data.sponsorTargetUrl.matches('^https://[^\\s]{4,}$'))
         && data.updatedBy is string && request.auth.token.email is string && data.updatedBy.lower() == request.auth.token.email.lower() && data.updatedBy.size() <= 254
         && data.updatedAt is timestamp;
     }
